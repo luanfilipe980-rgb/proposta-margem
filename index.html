@@ -29,12 +29,12 @@
       background-color: var(--bg-viewport);
       color: var(--sp-black);
       line-height: 1.5;
-      padding: 1rem;
+      padding: 1.25rem 1rem;
     }
 
     /* Barra superior de controle (não aparece no PDF) */
     .toolbar {
-      max-width: 210mm;
+      max-width: 780px;
       margin: 0 auto 1rem auto;
       background: var(--white);
       border: 1px solid var(--sp-border);
@@ -127,7 +127,7 @@
     }
 
     .alert-error {
-      max-width: 210mm;
+      max-width: 780px;
       margin: 0 auto 1rem auto;
       background: var(--sp-red-soft);
       color: var(--sp-red-dark);
@@ -137,19 +137,18 @@
       font-size: 0.9rem;
     }
 
-    /* Folha A4 Imprimível */
+    /* Cartão Proporcional (altura automática, divisões iguais) */
     .sheet {
       width: 100%;
-      max-width: 210mm;
-      min-height: 297mm;
+      max-width: 780px;
       margin: 0 auto;
       background: var(--white);
-      padding: 16mm 16mm 14mm 16mm;
-      border-radius: 6px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+      padding: 2rem 2rem 1.75rem 2rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      gap: 1.35rem;
       position: relative;
       overflow: hidden;
     }
@@ -163,6 +162,35 @@
       right: 0;
       height: 6px;
       background: linear-gradient(90deg, var(--sp-black) 0%, var(--sp-black) 50%, var(--sp-red) 50%, var(--sp-red) 100%);
+      z-index: 2;
+    }
+
+    /* Marca d'água da Bandeira de São Paulo ondulada ao vento */
+    .watermark-sp {
+      position: absolute;
+      top: 33%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-7deg);
+      width: 470px;
+      max-width: 82%;
+      opacity: 0.065;
+      pointer-events: none;
+      z-index: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .watermark-sp svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .doc-header,
+    .block,
+    .doc-footer {
+      position: relative;
+      z-index: 1;
     }
 
     /* Cabeçalho */
@@ -171,8 +199,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      padding-bottom: 1.1rem;
-      margin-bottom: 1.4rem;
+      padding-bottom: 1.15rem;
       border-bottom: 2px solid var(--sp-black);
     }
 
@@ -214,10 +241,6 @@
     }
 
     /* Blocos de Conteúdo */
-    .block {
-      margin-bottom: 1.5rem;
-    }
-
     .block-label {
       display: flex;
       align-items: center;
@@ -227,7 +250,7 @@
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--sp-black);
-      margin-bottom: 0.7rem;
+      margin-bottom: 0.65rem;
     }
 
     .block-label::before {
@@ -242,9 +265,9 @@
     /* 1. Identificação do Cliente */
     .client-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 0.85rem;
-      background: var(--sp-surface);
+      background: rgba(250, 250, 250, 0.48);
       border: 1px solid var(--sp-border);
       border-radius: 8px;
       padding: 1rem 1.1rem;
@@ -277,13 +300,13 @@
     .prop-card {
       border: 1px solid var(--sp-border);
       border-radius: 8px;
-      padding: 1.1rem;
-      background: var(--white);
+      padding: 1.05rem;
+      background: rgba(255, 255, 255, 0.28);
     }
 
     .prop-card.featured {
       border: 2px solid var(--sp-black);
-      background: var(--sp-surface);
+      background: rgba(250, 250, 250, 0.2);
     }
 
     .prop-card span {
@@ -298,7 +321,7 @@
       font-size: 1.4rem;
       font-weight: 800;
       color: var(--sp-black);
-      margin-top: 0.3rem;
+      margin-top: 0.25rem;
     }
 
     .prop-card.featured strong {
@@ -309,7 +332,7 @@
       display: block;
       font-size: 0.78rem;
       color: var(--sp-gray);
-      margin-top: 0.3rem;
+      margin-top: 0.25rem;
     }
 
     /* 3. Economia (Venda) */
@@ -317,14 +340,14 @@
       background: var(--sp-black);
       color: var(--white);
       border-radius: 10px;
-      padding: 1.25rem;
+      padding: 1.2rem;
     }
 
     .savings-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 1rem;
+      margin-bottom: 0.95rem;
       padding-bottom: 0.65rem;
       border-bottom: 1px solid rgba(255, 255, 255, 0.16);
       gap: 0.5rem;
@@ -357,7 +380,7 @@
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 8px;
-      padding: 0.95rem;
+      padding: 0.9rem;
     }
 
     .saving-item.highlight {
@@ -377,7 +400,7 @@
       font-size: 1.35rem;
       font-weight: 800;
       color: var(--white);
-      margin-top: 0.25rem;
+      margin-top: 0.2rem;
     }
 
     .saving-item small {
@@ -389,15 +412,14 @@
 
     /* 4. Rodapé / Aviso Final (Proposta Ilustrativa) */
     .doc-footer {
-      margin-top: 1.5rem;
-      padding-top: 1rem;
+      padding-top: 1.15rem;
       border-top: 1px solid var(--sp-border);
     }
 
     .disclaimer-box {
-      background: var(--sp-surface);
+      background: rgba(250, 250, 250, 0.9);
       border-left: 3px solid var(--sp-red);
-      padding: 0.8rem 1rem;
+      padding: 0.85rem 1rem;
       border-radius: 0 6px 6px 0;
       font-size: 0.78rem;
       color: var(--sp-gray);
@@ -415,7 +437,7 @@
     /* Ajustes específicos para impressão / salvar como PDF */
     @media print {
       @page {
-        size: A4 portrait;
+        size: auto;
         margin: 10mm;
       }
 
@@ -431,13 +453,16 @@
 
       .sheet {
         box-shadow: none;
-        border-radius: 0;
-        padding: 8mm 6mm 4mm 6mm;
-        min-height: 275mm;
+        border: 1px solid var(--sp-border);
         max-width: 100%;
       }
 
+      .watermark-sp {
+        opacity: 0.065;
+      }
+
       .sheet::before,
+      .watermark-sp,
       .client-grid,
       .prop-card.featured,
       .savings-wrapper,
@@ -471,96 +496,145 @@
 
   <div id="error-box" class="alert-error hidden" role="alert"></div>
 
-  <!-- Documento A4 -->
+  <!-- Documento Proporcional -->
   <main class="sheet">
-    <div>
-      <!-- Cabeçalho com Marca SP -->
-      <header class="doc-header">
-        <div class="brand-group">
-          <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SP">
-            <rect width="100" height="100" rx="18" fill="#ffffff" />
-            <path d="M16 32 C16 24, 22 18, 30 18 L46 18 L46 31 L31 31 C29 31, 28 32, 28 34 C28 36, 29 37, 31 37 L38 37 C44 37, 48 41, 48 48 C48 56, 43 61, 35 61 L16 61 L16 48 L33 48 C35 48, 36 47, 36 45 C36 43, 35 42, 33 42 L26 42 C20 42, 16 38, 16 32 Z" fill="#111111" transform="translate(0, 6)" />
-            <path d="M53 24 C53 20.5, 55.5 18, 59 18 L79 18 C83 18, 86 21, 86 25 L86 46 C86 50, 83 53, 79 53 L64 53 L53 62 Z" fill="#e11d2a" transform="translate(0, 6)" />
-          </svg>
-          <div class="doc-heading">
-            <h1>Estudo de Redução de Parcelas</h1>
-            <p>Análise preliminar de margem utilizada</p>
-          </div>
-        </div>
-        <div class="doc-date">
-          <span>Data de emissão</span>
-          <strong id="doc-data">--/--/----</strong>
-        </div>
-      </header>
+    <!-- Marca d'água Bandeira de São Paulo com curvas de vento -->
+    <div class="watermark-sp" aria-hidden="true">
+      <svg viewBox="0 0 800 540" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Sombras e luzes suaves simulando as ondas do tecido -->
+          <linearGradient id="wind-shading" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#000000" stop-opacity="0.12" />
+            <stop offset="18%" stop-color="#ffffff" stop-opacity="0.22" />
+            <stop offset="38%" stop-color="#000000" stop-opacity="0.24" />
+            <stop offset="58%" stop-color="#ffffff" stop-opacity="0.24" />
+            <stop offset="78%" stop-color="#000000" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
+          </linearGradient>
 
-      <!-- 1. Identificação do Cliente -->
-      <section class="block" aria-labelledby="sec-identificacao">
-        <h2 id="sec-identificacao" class="block-label">1. Identificação do Cliente</h2>
-        <div class="client-grid">
-          <div class="field">
-            <span>Nome</span>
-            <strong id="cli-nome">Carregando...</strong>
-          </div>
-          <div class="field">
-            <span>CPF</span>
-            <strong id="cli-cpf">---</strong>
-          </div>
-          <div class="field">
-            <span>Convênio / Matrícula</span>
-            <strong id="cli-convenio-matricula">---</strong>
-          </div>
-        </div>
-      </section>
+          <!-- Máscara para o cantão vermelho acompanhar a onda -->
+          <clipPath id="canton-clip">
+            <path d="M 0 18 C 100 -18, 190 56, 280 20 L 280 220 C 190 256, 100 182, 0 218 Z" />
+          </clipPath>
+        </defs>
 
-      <!-- 2. Proposta -->
-      <section class="block" aria-labelledby="sec-proposta">
-        <h2 id="sec-proposta" class="block-label">2. Proposta de Redução</h2>
-        <div class="proposal-grid">
-          <div class="prop-card">
-            <span>Margem Utilizada Atual</span>
-            <strong id="prop-margem-utilizada">R$ 0,00</strong>
-            <small>Valor mensal comprometido na margem facultativa</small>
-          </div>
+        <!-- Fundo branco ondulado -->
+        <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="#ffffff" />
 
-          <div class="prop-card featured">
-            <span>Nova Parcela Estimada (-15%)</span>
-            <strong id="prop-nova-parcela">R$ 0,00</strong>
-            <small>Projeção média de redução sobre a margem utilizada</small>
-          </div>
-        </div>
-      </section>
+        <!-- 7 faixas pretas onduladas ao longo do vento -->
+        <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 56 C 670 102, 540 12, 400 56 C 260 102, 140 12, 0 56 Z" fill="#111111" />
+        <path d="M 0 95 C 140 51, 260 141, 400 95 C 540 51, 670 141, 800 95 L 800 133 C 670 179, 540 89, 400 133 C 260 179, 140 89, 0 133 Z" fill="#111111" />
+        <path d="M 0 172 C 140 128, 260 218, 400 172 C 540 128, 670 218, 800 172 L 800 210 C 670 256, 540 166, 400 210 C 260 256, 140 166, 0 210 Z" fill="#111111" />
+        <path d="M 0 249 C 140 205, 260 295, 400 249 C 540 205, 670 295, 800 249 L 800 287 C 670 333, 540 243, 400 287 C 260 333, 140 243, 0 287 Z" fill="#111111" />
+        <path d="M 0 326 C 140 282, 260 372, 400 326 C 540 282, 670 372, 800 326 L 800 364 C 670 410, 540 320, 400 364 C 260 410, 140 320, 0 364 Z" fill="#111111" />
+        <path d="M 0 403 C 140 359, 260 449, 400 403 C 540 359, 670 449, 800 403 L 800 441 C 670 487, 540 397, 400 441 C 260 487, 140 397, 0 441 Z" fill="#111111" />
+        <path d="M 0 480 C 140 436, 260 526, 400 480 C 540 436, 670 526, 800 480 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="#111111" />
 
-      <!-- 3. Economia (Venda) -->
-      <section class="block" aria-labelledby="sec-economia">
-        <h2 id="sec-economia" class="block-label">3. Projeção de Economia</h2>
-        <div class="savings-wrapper">
-          <div class="savings-header">
-            <h2>Impacto Financeiro Estimado</h2>
-            <span class="savings-badge">Redução média de 15%</span>
-          </div>
+        <!-- Cantão vermelho superior esquerdo acompanhando a curvatura -->
+        <g clip-path="url(#canton-clip)">
+          <path d="M 0 18 C 100 -18, 190 56, 280 20 L 280 220 C 190 256, 100 182, 0 218 Z" fill="#cc1414" />
+          <!-- Círculo branco deslocado suavemente pela onda -->
+          <circle cx="138" cy="116" r="66" fill="#ffffff" />
+          <!-- Mapa estilizado do Brasil -->
+          <path d="M 130 68 L 152 74 L 172 94 L 168 121 L 150 148 L 134 162 L 122 150 L 126 128 L 106 112 L 112 90 Z" fill="#111111" />
+          <!-- 4 Estrelas douradas -->
+          <circle cx="36" cy="48" r="8.5" fill="#d4af37" />
+          <circle cx="242" cy="52" r="8.5" fill="#d4af37" />
+          <circle cx="36" cy="186" r="8.5" fill="#d4af37" />
+          <circle cx="242" cy="190" r="8.5" fill="#d4af37" />
+        </g>
 
-          <div class="savings-grid">
-            <div class="saving-item">
-              <span>Economia por Mês</span>
-              <strong id="eco-mensal">R$ 0,00</strong>
-              <small>Alívio mensal no orçamento</small>
-            </div>
-
-            <div class="saving-item">
-              <span>Economia por Ano (12x)</span>
-              <strong id="eco-anual">R$ 0,00</strong>
-              <small>Acumulado em 12 meses</small>
-            </div>
-
-            <div class="saving-item highlight">
-              <span>Economia em 96x</span>
-              <strong id="eco-96x">R$ 0,00</strong>
-              <small>Projeção no prazo médio de 96 meses</small>
-            </div>
-          </div>
-        </div>
-      </section>
+        <!-- Camada de iluminação e sombra para dar volume de tecido ao vento -->
+        <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="url(#wind-shading)" />
+      </svg>
     </div>
+
+    <!-- Cabeçalho com Marca SP -->
+    <header class="doc-header">
+      <div class="brand-group">
+        <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SP">
+          <rect width="100" height="100" rx="18" fill="#ffffff" />
+          <path d="M16 32 C16 24, 22 18, 30 18 L46 18 L46 31 L31 31 C29 31, 28 32, 28 34 C28 36, 29 37, 31 37 L38 37 C44 37, 48 41, 48 48 C48 56, 43 61, 35 61 L16 61 L16 48 L33 48 C35 48, 36 47, 36 45 C36 43, 35 42, 33 42 L26 42 C20 42, 16 38, 16 32 Z" fill="#111111" transform="translate(0, 6)" />
+          <path d="M53 24 C53 20.5, 55.5 18, 59 18 L79 18 C83 18, 86 21, 86 25 L86 46 C86 50, 83 53, 79 53 L64 53 L53 62 Z" fill="#e11d2a" transform="translate(0, 6)" />
+        </svg>
+        <div class="doc-heading">
+          <h1>Estudo de Redução de Parcelas</h1>
+          <p>Análise preliminar de margem utilizada</p>
+        </div>
+      </div>
+      <div class="doc-date">
+        <span>Data de emissão</span>
+        <strong id="doc-data">--/--/----</strong>
+      </div>
+    </header>
+
+    <!-- 1. Identificação do Cliente -->
+    <section class="block" aria-labelledby="sec-identificacao">
+      <h2 id="sec-identificacao" class="block-label">1. Identificação do Cliente</h2>
+      <div class="client-grid">
+        <div class="field">
+          <span>Nome</span>
+          <strong id="cli-nome">Carregando...</strong>
+        </div>
+        <div class="field">
+          <span>CPF</span>
+          <strong id="cli-cpf">---</strong>
+        </div>
+        <div class="field">
+          <span>Convênio / Matrícula</span>
+          <strong id="cli-convenio-matricula">---</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Proposta -->
+    <section class="block" aria-labelledby="sec-proposta">
+      <h2 id="sec-proposta" class="block-label">2. Proposta de Redução</h2>
+      <div class="proposal-grid">
+        <div class="prop-card">
+          <span>Margem Utilizada Atual</span>
+          <strong id="prop-margem-utilizada">R$ 0,00</strong>
+          <small>Valor mensal comprometido na margem facultativa</small>
+        </div>
+
+        <div class="prop-card featured">
+          <span>Nova Parcela Estimada (-15%)</span>
+          <strong id="prop-nova-parcela">R$ 0,00</strong>
+          <small>Projeção média de redução sobre a margem utilizada</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Economia (Venda) -->
+    <section class="block" aria-labelledby="sec-economia">
+      <h2 id="sec-economia" class="block-label">3. Projeção de Economia</h2>
+      <div class="savings-wrapper">
+        <div class="savings-header">
+          <h2>Impacto Financeiro Estimado</h2>
+          <span class="savings-badge">Redução média de 15%</span>
+        </div>
+
+        <div class="savings-grid">
+          <div class="saving-item">
+            <span>Economia por Mês</span>
+            <strong id="eco-mensal">R$ 0,00</strong>
+            <small>Alívio mensal no orçamento</small>
+          </div>
+
+          <div class="saving-item">
+            <span>Economia por Ano (12x)</span>
+            <strong id="eco-anual">R$ 0,00</strong>
+            <small>Acumulado em 12 meses</small>
+          </div>
+
+          <div class="saving-item highlight">
+            <span>Economia em 96x</span>
+            <strong id="eco-96x">R$ 0,00</strong>
+            <small>Projeção no prazo médio de 96 meses</small>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- 4. Rodapé / Aviso Final -->
     <footer class="doc-footer">
@@ -579,15 +653,15 @@
 
     // Dados neutros de simulação usados apenas enquanto ENDPOINT_URL estiver vazio
     const MOCK_DATA = {
-      nome: "Cliente Demonstração",
-      cpf: "000.000.000-00",
-      convenio: "CONVÊNIO",
-      matricula: "00000000",
-      margemUtilizada: 1000.00,
-      novaParcelaEstimada: 850.00,
-      economiaMensal: 150.00,
-      economiaAnual: 1800.00,
-      economia96x: 14400.00
+      nome: "MARCIA CACIOLA",
+      cpf: "137.293.018-37",
+      convenio: "SEFAZ",
+      matricula: "8014036",
+      margemUtilizada: 1661.58,
+      novaParcelaEstimada: 1412.34,
+      economiaMensal: 249.23,
+      economiaAnual: 2990.84,
+      economia96x: 23926.75
     };
 
     const brl = new Intl.NumberFormat("pt-BR", {

@@ -1,13 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proposta de Redução - Margem Facultativa</title>
+  <style>
+    :root {
+      --sp-red: #e11d2a;
+      --sp-red-dark: #b91520;
+      --sp-red-soft: #fef2f2;
+      --sp-black: #111111;
+      --sp-dark: #1f2937;
+      --sp-gray: #52525b;
+      --sp-border: #e4e4e7;
+      --sp-surface: #fafafa;
+      --bg-viewport: #e5e7eb;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-viewport);
+      color: var(--sp-black);
+      line-height: 1.5;
+      padding: 1.25rem 1rem;
+    }
+
+    /* Barra superior de controle (não aparece no PDF) */
+    .toolbar {
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+      background: var(--white);
+      border: 1px solid var(--sp-border);
+      border-radius: 10px;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .status-info {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.88rem;
+      color: var(--sp-gray);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .status-dot.loading {
+      background: var(--sp-red);
+      animation: pulse 1s infinite;
+    }
+
+    .status-dot.ready {
+      background: #16a34a;
+    }
+
+    .status-dot.error {
+      background: var(--sp-red);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-refresh {
+      background-color: var(--white);
+      color: var(--sp-black);
+      border: 1px solid var(--sp-border);
+      border-radius: 8px;
+      padding: 0.65rem 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-refresh:hover {
+      background-color: var(--sp-surface);
+      border-color: var(--sp-black);
+    }
+
+    .btn-pdf {
+      background-color: var(--sp-red);
+      color: var(--white);
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1.25rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-pdf:hover:not(:disabled) {
+      background-color: var(--sp-red-dark);
+    }
+
+    .btn-pdf:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .alert-error {
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+      background: var(--sp-red-soft);
+      color: var(--sp-red-dark);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    /* Cartão Proporcional (altura automática, divisões iguais) */
+    .sheet {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--white);
+      padding: 2rem 2rem 1.75rem 2rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.09);
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Faixa superior identidade SP */
+    .sheet::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, var(--sp-black) 0%, var(--sp-black) 50%, var(--sp-red) 50%, var(--sp-red) 100%);
+      z-index: 2;
+    }
+
+    /* Marca d'água da Bandeira de São Paulo ondulada ao vento */
+    .watermark-sp {
+      position: absolute;
+      top: 33%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-7deg);
+      width: 470px;
+      max-width: 82%;
+      opacity: 0.065;
+      pointer-events: none;
+      z-index: 0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .watermark-sp svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .doc-header,
+    .block,
+    .doc-footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Cabeçalho */
+    .doc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.15rem;
+      border-bottom: 2px solid var(--sp-black);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+    }
+
+    .doc-heading h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--sp-black);
+    }
+
+    .doc-heading p {
+      font-size: 0.86rem;
+      color: var(--sp-gray);
+      margin-top: 0.1rem;
+    }
+
+    .doc-date {
+      text-align: right;
+      font-size: 0.82rem;
+      color: var(--sp-gray);
+    }
+
+    .doc-date strong {
+      display: block;
+      color: var(--sp-black);
+      font-size: 0.9rem;
+    }
+
+    /* Blocos de Conteúdo */
+    .block-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sp-black);
+      margin-bottom: 0.65rem;
+    }
+
+    .block-label::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      background-color: var(--sp-red);
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* 1. Identificação do Cliente */
+    .client-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.85rem;
+      background: rgba(250, 250, 250, 0.48);
+      border: 1px solid var(--sp-border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+    }
+
+    .field span {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--sp-gray);
+      letter-spacing: 0.03em;
+    }
+
+    .field strong {
+      display: block;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--sp-black);
+      margin-top: 0.2rem;
+    }
+
+    /* 2. Proposta (Margem Utilizada e Redução) */
+    .proposal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .prop-card {
+      border: 1px solid var(--sp-border);
+      border-radius: 8px;
+      padding: 1.05rem;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .prop-card.featured {
+      border: 2px solid var(--sp-black);
+      background: rgba(250, 250, 250, 0.2);
+    }
+
+    .prop-card span {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--sp-gray);
+    }
+
+    .prop-card strong {
+      display: block;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--sp-black);
+      margin-top: 0.25rem;
+    }
+
+    .prop-card.featured strong {
+      color: var(--sp-red);
+    }
+
+    .prop-card small {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--sp-gray);
+      margin-top: 0.25rem;
+    }
+
+    /* 3. Economia (Venda) */
+    .savings-wrapper {
+      background: var(--sp-black);
+      color: var(--white);
+      border-radius: 10px;
+      padding: 1.2rem;
+    }
+
+    .savings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.95rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      gap: 0.5rem;
+    }
+
+    .savings-header h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .savings-badge {
+      background: var(--sp-red);
+      color: var(--white);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .savings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .saving-item {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 0.9rem;
+    }
+
+    .saving-item.highlight {
+      background: var(--sp-red);
+      border-color: var(--sp-red);
+    }
+
+    .saving-item span {
+      display: block;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 600;
+    }
+
+    .saving-item strong {
+      display: block;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--white);
+      margin-top: 0.2rem;
+    }
+
+    .saving-item small {
+      display: block;
+      font-size: 0.74rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 0.2rem;
+    }
+
+    /* 4. Rodapé / Aviso Final (Proposta Ilustrativa) */
+    .doc-footer {
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--sp-border);
+    }
+
+    .disclaimer-box {
+      background: rgba(250, 250, 250, 0.9);
+      border-left: 3px solid var(--sp-red);
+      padding: 0.85rem 1rem;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.78rem;
+      color: var(--sp-gray);
+      line-height: 1.45;
+    }
+
+    .disclaimer-box strong {
+      color: var(--sp-black);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Ajustes específicos para impressão / salvar como PDF */
 @media print {
       @page {
         size: A4 portrait;
-        margin: 10mm;
+        margin: 8mm;
       }
 
       body {
         background: var(--white);
         padding: 0;
-        line-height: 1.45;
+        line-height: 1.5;
       }
 
       .toolbar,
@@ -19,61 +456,69 @@
         box-shadow: none;
         border: 1px solid var(--sp-border);
         max-width: 100%;
-        padding: 1.65rem 1.75rem 1.5rem 1.75rem;
-        gap: 1.15rem;
+        padding: 1.9rem 1.85rem 1.75rem 1.85rem;
+        gap: 1.45rem;
         border-radius: 10px;
       }
 
       .doc-header {
-        padding-bottom: 0.95rem;
+        padding-bottom: 1.15rem;
       }
 
       .client-grid {
-        padding: 0.9rem 1rem;
-        gap: 0.8rem;
+        padding: 1.05rem 1.15rem;
+        gap: 0.9rem;
       }
 
       .proposal-grid {
-        gap: 0.8rem;
+        gap: 0.95rem;
       }
 
       .prop-card {
-        padding: 0.95rem;
+        padding: 1.1rem;
+      }
+
+      .prop-card strong {
+        font-size: 1.45rem;
       }
 
       .savings-wrapper {
-        padding: 1.05rem;
+        padding: 1.25rem;
       }
 
       .savings-header {
-        margin-bottom: 0.8rem;
-        padding-bottom: 0.55rem;
+        margin-bottom: 0.95rem;
+        padding-bottom: 0.65rem;
       }
 
       .savings-grid {
-        gap: 0.75rem;
+        gap: 0.9rem;
       }
 
       .saving-item {
-        padding: 0.8rem;
+        padding: 0.95rem;
+      }
+
+      .saving-item strong {
+        font-size: 1.38rem;
       }
 
       .doc-footer {
-        padding-top: 0.9rem;
+        padding-top: 1.1rem;
         break-inside: avoid;
         page-break-inside: avoid;
       }
 
       .disclaimer-box {
-        padding: 0.8rem 0.95rem;
-        font-size: 0.78rem;
-        line-height: 1.45;
+        padding: 0.9rem 1.05rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
       }
 
       .watermark-sp {
         opacity: 0.065;
-        top: 35%;
-        width: 460px;
+        top: 34%;
+        width: 470px;
       }
 
       .sheet::before,
@@ -89,4 +534,379 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
+    }    }  </style>
+</head>
+<body>
+  <!-- Controles de tela (ocultos ao imprimir/gerar PDF) -->
+  <aside class="toolbar" aria-label="Ações do documento">
+    <div class="status-info" aria-live="polite">
+      <span id="status-dot" class="status-dot loading"></span>
+      <span id="status-text">Carregando informações da proposta...</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" id="btn-refresh" class="btn-refresh">
+        Atualizar
+      </button>
+      <button type="button" id="btn-pdf" class="btn-pdf" disabled>
+        Salvar PDF / Imprimir
+      </button>
+    </div>
+  </aside>
+
+  <div id="error-box" class="alert-error hidden" role="alert"></div>
+
+  <!-- Documento Proporcional -->
+  <main class="sheet">
+    <!-- Marca d'água Bandeira de São Paulo com curvas de vento -->
+    <div class="watermark-sp" aria-hidden="true">
+      <svg viewBox="0 0 800 540" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wind-shading" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#000000" stop-opacity="0.12" />
+            <stop offset="18%" stop-color="#ffffff" stop-opacity="0.22" />
+            <stop offset="38%" stop-color="#000000" stop-opacity="0.24" />
+            <stop offset="58%" stop-color="#ffffff" stop-opacity="0.24" />
+            <stop offset="78%" stop-color="#000000" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
+          </linearGradient>
+
+          <clipPath id="canton-clip">
+            <path d="M 0 18 C 100 -18, 190 56, 280 20 L 280 220 C 190 256, 100 182, 0 218 Z" />
+          </clipPath>
+        </defs>
+
+        <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="#ffffff" />
+
+        <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 56 C 670 102, 540 12, 400 56 C 260 102, 140 12, 0 56 Z" fill="#111111" />
+        <path d="M 0 95 C 140 51, 260 141, 400 95 C 540 51, 670 141, 800 95 L 800 133 C 670 179, 540 89, 400 133 C 260 179, 140 89, 0 133 Z" fill="#111111" />
+        <path d="M 0 172 C 140 128, 260 218, 400 172 C 540 128, 670 218, 800 172 L 800 210 C 670 256, 540 166, 400 210 C 260 256, 140 166, 0 210 Z" fill="#111111" />
+        <path d="M 0 249 C 140 205, 260 295, 400 249 C 540 205, 670 295, 800 249 L 800 287 C 670 333, 540 243, 400 287 C 260 333, 140 243, 0 287 Z" fill="#111111" />
+        <path d="M 0 326 C 140 282, 260 372, 400 326 C 540 282, 670 372, 800 326 L 800 364 C 670 410, 540 320, 400 364 C 260 410, 140 320, 0 364 Z" fill="#111111" />
+        <path d="M 0 403 C 140 359, 260 449, 400 403 C 540 359, 670 449, 800 403 L 800 441 C 670 487, 540 397, 400 441 C 260 487, 140 397, 0 441 Z" fill="#111111" />
+        <path d="M 0 480 C 140 436, 260 526, 400 480 C 540 436, 670 526, 800 480 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="#111111" />
+
+        <g clip-path="url(#canton-clip)">
+          <path d="M 0 18 C 100 -18, 190 56, 280 20 L 280 220 C 190 256, 100 182, 0 218 Z" fill="#cc1414" />
+          <circle cx="138" cy="116" r="66" fill="#ffffff" />
+          <path d="M 130 68 L 152 74 L 172 94 L 168 121 L 150 148 L 134 162 L 122 150 L 126 128 L 106 112 L 112 90 Z" fill="#111111" />
+          <circle cx="36" cy="48" r="8.5" fill="#d4af37" />
+          <circle cx="242" cy="52" r="8.5" fill="#d4af37" />
+          <circle cx="36" cy="186" r="8.5" fill="#d4af37" />
+          <circle cx="242" cy="190" r="8.5" fill="#d4af37" />
+        </g>
+
+        <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="url(#wind-shading)" />
+      </svg>
+    </div>
+
+    <!-- Cabeçalho com Marca SP -->
+    <header class="doc-header">
+      <div class="brand-group">
+        <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Logo SP">
+          <rect width="100" height="100" rx="18" fill="#ffffff" />
+          <path d="M16 32 C16 24, 22 18, 30 18 L46 18 L46 31 L31 31 C29 31, 28 32, 28 34 C28 36, 29 37, 31 37 L38 37 C44 37, 48 41, 48 48 C48 56, 43 61, 35 61 L16 61 L16 48 L33 48 C35 48, 36 47, 36 45 C36 43, 35 42, 33 42 L26 42 C20 42, 16 38, 16 32 Z" fill="#111111" transform="translate(0, 6)" />
+          <path d="M53 24 C53 20.5, 55.5 18, 59 18 L79 18 C83 18, 86 21, 86 25 L86 46 C86 50, 83 53, 79 53 L64 53 L53 62 Z" fill="#e11d2a" transform="translate(0, 6)" />
+        </svg>
+        <div class="doc-heading">
+          <h1>Estudo de Redução de Parcelas</h1>
+          <p>Análise preliminar de margem utilizada</p>
+        </div>
+      </div>
+      <div class="doc-date">
+        <span>Data de emissão</span>
+        <strong id="doc-data">--/--/----</strong>
+      </div>
+    </header>
+
+    <!-- 1. Identificação do Cliente -->
+    <section class="block" aria-labelledby="sec-identificacao">
+      <h2 id="sec-identificacao" class="block-label">1. Identificação do Cliente</h2>
+      <div class="client-grid">
+        <div class="field">
+          <span>Nome</span>
+          <strong id="cli-nome">Carregando...</strong>
+        </div>
+        <div class="field">
+          <span>CPF</span>
+          <strong id="cli-cpf">---</strong>
+        </div>
+        <div class="field">
+          <span>Convênio / Matrícula</span>
+          <strong id="cli-convenio-matricula">---</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Proposta -->
+    <section class="block" aria-labelledby="sec-proposta">
+      <h2 id="sec-proposta" class="block-label">2. Proposta de Redução</h2>
+      <div class="proposal-grid">
+        <div class="prop-card">
+          <span>Margem Utilizada Atual</span>
+          <strong id="prop-margem-utilizada">R$ 0,00</strong>
+          <small>Valor mensal comprometido na margem facultativa</small>
+        </div>
+
+        <div class="prop-card featured">
+          <span>Nova Parcela Estimada (-15%)</span>
+          <strong id="prop-nova-parcela">R$ 0,00</strong>
+          <small>Projeção média de redução sobre a margem utilizada</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Economia (Venda) -->
+    <section class="block" aria-labelledby="sec-economia">
+      <h2 id="sec-economia" class="block-label">3. Projeção de Economia</h2>
+      <div class="savings-wrapper">
+        <div class="savings-header">
+          <h2>Impacto Financeiro Estimado</h2>
+          <span class="savings-badge">Redução média de 15%</span>
+        </div>
+
+        <div class="savings-grid">
+          <div class="saving-item">
+            <span>Economia por Mês</span>
+            <strong id="eco-mensal">R$ 0,00</strong>
+            <small>Alívio mensal no orçamento</small>
+          </div>
+
+          <div class="saving-item">
+            <span>Economia por Ano (12x)</span>
+            <strong id="eco-anual">R$ 0,00</strong>
+            <small>Acumulado em 12 meses</small>
+          </div>
+
+          <div class="saving-item highlight">
+            <span>Economia em 96x</span>
+            <strong id="eco-96x">R$ 0,00</strong>
+            <small>Projeção no prazo médio de 96 meses</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Rodapé / Aviso Final -->
+    <footer class="doc-footer">
+      <div class="disclaimer-box">
+        <strong>Aviso Importante — Proposta Meramente Ilustrativa:</strong> Os valores apresentados neste documento constituem uma estimativa preliminar baseada exclusivamente na margem facultativa utilizada. Para a elaboração de uma <strong>proposta efetiva</strong>, é indispensável o envio dos dados detalhados de cada contrato ativo, contendo: <strong>valor de cada parcela</strong>, <strong>taxa de juros</strong> e <strong>quantidade de parcelas restantes (rem.)</strong>.
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO ENDPOINT GET
+    // Cole aqui a URL de Produção do seu Webhook GET quando estiver pronto:
+    // =========================================================================
+    const ENDPOINT_URL = "";
+
+    // Percentual médio de redução aplicado sobre a margem facultativa utilizada
+    const PERCENTUAL_REDUCAO = 0.15;
+
+    // Dados padrão usados como base quando ENDPOINT_URL estiver vazio
+    const MOCK_DATA = {
+      nome: "MARCELO RODRIGUES DE SOUZA",
+      cpf: "250.301.868-83",
+      convenio: "PMESP",
+      matricula: "991818",
+      margemUtilizada: 2000.00
+    };
+
+    const brl = new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+
+    function parseNumero(valor) {
+      if (typeof valor === "number") {
+        return Number.isFinite(valor) ? valor : 0;
+      }
+      if (typeof valor === "string") {
+        const limpo = valor
+          .replace(/[^\d.,-]/g, "")
+          .replace(/\.(?=\d{3}(?:,|$))/g, "")
+          .replace(",", ".");
+        const parsed = Number(limpo);
+        return Number.isFinite(parsed) ? parsed : 0;
+      }
+      return 0;
     }
+
+    function arredondarCentavos(valor) {
+      return Math.round((valor + Number.EPSILON) * 100) / 100;
+    }
+
+    function calcularProposta(dadosBrutos) {
+      const margemUtilizada = arredondarCentavos(
+        parseNumero(
+          dadosBrutos.margemUtilizada ??
+          dadosBrutos.margem_utilizada ??
+          dadosBrutos.margem ??
+          0
+        )
+      );
+
+      const economiaMensal = arredondarCentavos(margemUtilizada * PERCENTUAL_REDUCAO);
+      const novaParcelaEstimada = arredondarCentavos(margemUtilizada - economiaMensal);
+      const economiaAnual = arredondarCentavos(economiaMensal * 12);
+      const economia96x = arredondarCentavos(economiaMensal * 96);
+
+      return {
+        ...dadosBrutos,
+        margemUtilizada,
+        novaParcelaEstimada,
+        economiaMensal,
+        economiaAnual,
+        economia96x
+      };
+    }
+
+    function formatarMoeda(valor) {
+      const num = Number(valor);
+      return Number.isFinite(num) ? brl.format(num) : "R$ 0,00";
+    }
+
+    function atualizarStatus(tipo, texto) {
+      const dot = document.getElementById("status-dot");
+      const label = document.getElementById("status-text");
+      dot.className = `status-dot ${tipo}`;
+      label.textContent = texto;
+    }
+
+    function ocultarErro() {
+      const box = document.getElementById("error-box");
+      box.classList.add("hidden");
+      box.textContent = "";
+    }
+
+    function mostrarErro(mensagem) {
+      const box = document.getElementById("error-box");
+      box.textContent = mensagem;
+      box.classList.remove("hidden");
+      atualizarStatus("error", "Erro ao carregar dados");
+      document.getElementById("btn-pdf").disabled = true;
+    }
+
+    function normalizarResposta(payload) {
+      const item = Array.isArray(payload) ? payload[0] : payload;
+      if (!item || typeof item !== "object") return null;
+      return item.data && typeof item.data === "object" ? item.data : item;
+    }
+
+    function renderizarProposta(dadosBrutos) {
+      const dados = calcularProposta(dadosBrutos);
+
+      document.getElementById("doc-data").textContent = new Date().toLocaleDateString("pt-BR");
+
+      document.getElementById("cli-nome").textContent = dados.nome || "Não informado";
+      document.getElementById("cli-cpf").textContent = dados.cpf || "Não informado";
+
+      const convenioMatricula = [dados.convenio, dados.matricula]
+        .filter(Boolean)
+        .join(" / ") || "Não informado";
+      document.getElementById("cli-convenio-matricula").textContent = convenioMatricula;
+
+      document.getElementById("prop-margem-utilizada").textContent = formatarMoeda(dados.margemUtilizada);
+      document.getElementById("prop-nova-parcela").textContent = formatarMoeda(dados.novaParcelaEstimada);
+
+      document.getElementById("eco-mensal").textContent = formatarMoeda(dados.economiaMensal);
+      document.getElementById("eco-anual").textContent = formatarMoeda(dados.economiaAnual);
+      document.getElementById("eco-96x").textContent = formatarMoeda(dados.economia96x);
+
+      if (dados.nome) {
+        document.title = `Proposta - ${dados.nome}`;
+      }
+
+      document.getElementById("btn-pdf").disabled = false;
+    }
+
+    async function iniciar() {
+      ocultarErro();
+      atualizarStatus("loading", "Buscando dados da proposta...");
+
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "";
+      const nomeParam = params.get("nome") || "";
+      const cpf = params.get("cpf") || "";
+      const matricula = params.get("matricula") || "";
+      const convenioParam = params.get("convenio") || "";
+      const margemParam =
+        params.get("margemUtilizada") ||
+        params.get("margem_utilizada") ||
+        params.get("margem") ||
+        "";
+
+      const identificador = id || cpf || matricula;
+
+      // Sem endpoint configurado: aceita alterar todos os campos via URL
+      if (!ENDPOINT_URL) {
+        await new Promise((r) => setTimeout(r, 200));
+        const mockBase = normalizarResposta(MOCK_DATA);
+        renderizarProposta({
+          ...mockBase,
+          nome: nomeParam || id || mockBase.nome,
+          cpf: cpf || mockBase.cpf,
+          convenio: convenioParam || mockBase.convenio,
+          matricula: matricula || mockBase.matricula,
+          margemUtilizada: margemParam !== "" ? margemParam : mockBase.margemUtilizada
+        });
+        atualizarStatus("ready", "Proposta pronta (preenchida via URL / simulação)");
+        return;
+      }
+
+      if (!identificador) {
+        mostrarErro("Nenhum identificador (id, cpf ou matrícula) foi informado na URL.");
+        return;
+      }
+
+      try {
+        const url = new URL(ENDPOINT_URL);
+        if (id) url.searchParams.set("id", id);
+        if (nomeParam) url.searchParams.set("nome", nomeParam);
+        if (cpf) url.searchParams.set("cpf", cpf);
+        if (matricula) url.searchParams.set("matricula", matricula);
+        if (convenioParam) url.searchParams.set("convenio", convenioParam);
+
+        const response = await fetch(url.toString(), {
+          method: "GET",
+          cache: "no-store",
+          headers: { "Accept": "application/json" }
+        });
+
+        if (!response.ok) {
+          throw new Error(`Erro HTTP ${response.status} ao consultar o servidor.`);
+        }
+
+        const json = await response.json();
+        const dados = normalizarResposta(json);
+
+        if (!dados || dados.encontrado === false || !dados.nome) {
+          throw new Error(dados?.erro || "Cliente não encontrado na consulta.");
+        }
+
+        renderizarProposta({
+          ...dados,
+          convenio: dados.convenio || convenioParam,
+          margemUtilizada:
+            dados.margemUtilizada ??
+            dados.margem_utilizada ??
+            dados.margem ??
+            margemParam
+        });
+        atualizarStatus("ready", "Proposta carregada e pronta para salvar em PDF");
+      } catch (erro) {
+        console.error(erro);
+        mostrarErro(`Falha na consulta: ${erro.message}`);
+      }
+    }
+
+    document.getElementById("btn-refresh").addEventListener("click", iniciar);
+    document.getElementById("btn-pdf").addEventListener("click", () => {
+      window.print();
+    });
+
+    document.addEventListener("DOMContentLoaded", iniciar);
+  </script>
+</body>
+</html>

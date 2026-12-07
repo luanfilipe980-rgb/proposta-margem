@@ -651,7 +651,7 @@
       cpf: "250.301.868-83",
       convenio: "PMESP",
       matricula: "991818",
-      margemUtilizada: 1754.65
+      margemUtilizada: 1856.65
     };
 
     const brl = new Intl.NumberFormat("pt-BR", {
@@ -770,11 +770,16 @@
       const id = params.get("id") || "";
       const cpf = params.get("cpf") || "";
       const matricula = params.get("matricula") || "";
+      const convenioParam = params.get("convenio") || "";
       const identificador = id || cpf || matricula;
 
       if (!ENDPOINT_URL) {
         await new Promise((r) => setTimeout(r, 250));
-        renderizarProposta(normalizarResposta(MOCK_DATA));
+        const mockBase = normalizarResposta(MOCK_DATA);
+        renderizarProposta({
+          ...mockBase,
+          convenio: convenioParam || mockBase.convenio
+        });
         atualizarStatus("ready", "Modo demonstração pronto (aguardando URL do endpoint)");
         return;
       }
@@ -789,6 +794,7 @@
         if (id) url.searchParams.set("id", id);
         if (cpf) url.searchParams.set("cpf", cpf);
         if (matricula) url.searchParams.set("matricula", matricula);
+        if (convenioParam) url.searchParams.set("convenio", convenioParam);
 
         const response = await fetch(url.toString(), {
           method: "GET",
@@ -807,7 +813,10 @@
           throw new Error(dados?.erro || "Cliente não encontrado na consulta.");
         }
 
-        renderizarProposta(dados);
+        renderizarProposta({
+          ...dados,
+          convenio: dados.convenio || convenioParam
+        });
         atualizarStatus("ready", "Proposta carregada e pronta para salvar em PDF");
       } catch (erro) {
         console.error(erro);

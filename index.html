@@ -645,13 +645,13 @@
     // Percentual médio de redução aplicado sobre a margem facultativa utilizada
     const PERCENTUAL_REDUCAO = 0.15;
 
-    // Dados de demonstração usados apenas enquanto ENDPOINT_URL estiver vazio
+    // Dados padrão usados como base quando ENDPOINT_URL estiver vazio
     const MOCK_DATA = {
       nome: "MARCELO RODRIGUES DE SOUZA",
       cpf: "250.301.868-83",
       convenio: "PMESP",
       matricula: "991818",
-      margemUtilizada: 1856.65
+      margemUtilizada: 2000.00
     };
 
     const brl = new Intl.NumberFormat("pt-BR", {
@@ -768,19 +768,31 @@
 
       const params = new URLSearchParams(window.location.search);
       const id = params.get("id") || "";
+      const nomeParam = params.get("nome") || "";
       const cpf = params.get("cpf") || "";
       const matricula = params.get("matricula") || "";
       const convenioParam = params.get("convenio") || "";
+      const margemParam =
+        params.get("margemUtilizada") ||
+        params.get("margem_utilizada") ||
+        params.get("margem") ||
+        "";
+
       const identificador = id || cpf || matricula;
 
+      // Sem endpoint configurado: aceita alterar todos os campos via URL
       if (!ENDPOINT_URL) {
-        await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 200));
         const mockBase = normalizarResposta(MOCK_DATA);
         renderizarProposta({
           ...mockBase,
-          convenio: convenioParam || mockBase.convenio
+          nome: nomeParam || id || mockBase.nome,
+          cpf: cpf || mockBase.cpf,
+          convenio: convenioParam || mockBase.convenio,
+          matricula: matricula || mockBase.matricula,
+          margemUtilizada: margemParam !== "" ? margemParam : mockBase.margemUtilizada
         });
-        atualizarStatus("ready", "Modo demonstração pronto (aguardando URL do endpoint)");
+        atualizarStatus("ready", "Proposta pronta (preenchida via URL / simulação)");
         return;
       }
 
@@ -792,6 +804,7 @@
       try {
         const url = new URL(ENDPOINT_URL);
         if (id) url.searchParams.set("id", id);
+        if (nomeParam) url.searchParams.set("nome", nomeParam);
         if (cpf) url.searchParams.set("cpf", cpf);
         if (matricula) url.searchParams.set("matricula", matricula);
         if (convenioParam) url.searchParams.set("convenio", convenioParam);
@@ -815,7 +828,12 @@
 
         renderizarProposta({
           ...dados,
-          convenio: dados.convenio || convenioParam
+          convenio: dados.convenio || convenioParam,
+          margemUtilizada:
+            dados.margemUtilizada ??
+            dados.margem_utilizada ??
+            dados.margem ??
+            margemParam
         });
         atualizarStatus("ready", "Proposta carregada e pronta para salvar em PDF");
       } catch (erro) {

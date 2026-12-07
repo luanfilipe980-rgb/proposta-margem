@@ -502,7 +502,6 @@
     <div class="watermark-sp" aria-hidden="true">
       <svg viewBox="0 0 800 540" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <!-- Sombras e luzes suaves simulando as ondas do tecido -->
           <linearGradient id="wind-shading" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="#000000" stop-opacity="0.12" />
             <stop offset="18%" stop-color="#ffffff" stop-opacity="0.22" />
@@ -512,16 +511,13 @@
             <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14" />
           </linearGradient>
 
-          <!-- Máscara para o cantão vermelho acompanhar a onda -->
           <clipPath id="canton-clip">
             <path d="M 0 18 C 100 -18, 190 56, 280 20 L 280 220 C 190 256, 100 182, 0 218 Z" />
           </clipPath>
         </defs>
 
-        <!-- Fundo branco ondulado -->
         <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="#ffffff" />
 
-        <!-- 7 faixas pretas onduladas ao longo do vento -->
         <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 56 C 670 102, 540 12, 400 56 C 260 102, 140 12, 0 56 Z" fill="#111111" />
         <path d="M 0 95 C 140 51, 260 141, 400 95 C 540 51, 670 141, 800 95 L 800 133 C 670 179, 540 89, 400 133 C 260 179, 140 89, 0 133 Z" fill="#111111" />
         <path d="M 0 172 C 140 128, 260 218, 400 172 C 540 128, 670 218, 800 172 L 800 210 C 670 256, 540 166, 400 210 C 260 256, 140 166, 0 210 Z" fill="#111111" />
@@ -530,21 +526,16 @@
         <path d="M 0 403 C 140 359, 260 449, 400 403 C 540 359, 670 449, 800 403 L 800 441 C 670 487, 540 397, 400 441 C 260 487, 140 397, 0 441 Z" fill="#111111" />
         <path d="M 0 480 C 140 436, 260 526, 400 480 C 540 436, 670 526, 800 480 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="#111111" />
 
-        <!-- Cantão vermelho superior esquerdo acompanhando a curvatura -->
         <g clip-path="url(#canton-clip)">
           <path d="M 0 18 C 100 -18, 190 56, 280 20 L 280 220 C 190 256, 100 182, 0 218 Z" fill="#cc1414" />
-          <!-- Círculo branco deslocado suavemente pela onda -->
           <circle cx="138" cy="116" r="66" fill="#ffffff" />
-          <!-- Mapa estilizado do Brasil -->
           <path d="M 130 68 L 152 74 L 172 94 L 168 121 L 150 148 L 134 162 L 122 150 L 126 128 L 106 112 L 112 90 Z" fill="#111111" />
-          <!-- 4 Estrelas douradas -->
           <circle cx="36" cy="48" r="8.5" fill="#d4af37" />
           <circle cx="242" cy="52" r="8.5" fill="#d4af37" />
           <circle cx="36" cy="186" r="8.5" fill="#d4af37" />
           <circle cx="242" cy="190" r="8.5" fill="#d4af37" />
         </g>
 
-        <!-- Camada de iluminação e sombra para dar volume de tecido ao vento -->
         <path d="M 0 18 C 140 -26, 260 64, 400 18 C 540 -26, 670 64, 800 18 L 800 518 C 670 564, 540 474, 400 518 C 260 564, 140 474, 0 518 Z" fill="url(#wind-shading)" />
       </svg>
     </div>
@@ -651,23 +642,66 @@
     // =========================================================================
     const ENDPOINT_URL = "";
 
-    // Dados neutros de simulação usados apenas enquanto ENDPOINT_URL estiver vazio
+    // Percentual médio de redução aplicado sobre a margem facultativa utilizada
+    const PERCENTUAL_REDUCAO = 0.15;
+
+    // Dados de demonstração usados apenas enquanto ENDPOINT_URL estiver vazio
     const MOCK_DATA = {
       nome: "MARCELO RODRIGUES DE SOUZA",
       cpf: "250.301.868-83",
       convenio: "PMESP",
       matricula: "991818",
-      margemUtilizada: 2000.00,
-      novaParcelaEstimada: 1700.00,
-      economiaMensal: 300.00,
-      economiaAnual: 3600.00,
-      economia96x: 28000.00
+      margemUtilizada: 1754.65
     };
 
     const brl = new Intl.NumberFormat("pt-BR", {
       style: "currency",
       currency: "BRL"
     });
+
+    function parseNumero(valor) {
+      if (typeof valor === "number") {
+        return Number.isFinite(valor) ? valor : 0;
+      }
+      if (typeof valor === "string") {
+        const limpo = valor
+          .replace(/[^\d.,-]/g, "")
+          .replace(/\.(?=\d{3}(?:,|$))/g, "")
+          .replace(",", ".");
+        const parsed = Number(limpo);
+        return Number.isFinite(parsed) ? parsed : 0;
+      }
+      return 0;
+    }
+
+    function arredondarCentavos(valor) {
+      return Math.round((valor + Number.EPSILON) * 100) / 100;
+    }
+
+    function calcularProposta(dadosBrutos) {
+      const margemUtilizada = arredondarCentavos(
+        parseNumero(
+          dadosBrutos.margemUtilizada ??
+          dadosBrutos.margem_utilizada ??
+          dadosBrutos.margem ??
+          0
+        )
+      );
+
+      const economiaMensal = arredondarCentavos(margemUtilizada * PERCENTUAL_REDUCAO);
+      const novaParcelaEstimada = arredondarCentavos(margemUtilizada - economiaMensal);
+      const economiaAnual = arredondarCentavos(economiaMensal * 12);
+      const economia96x = arredondarCentavos(economiaMensal * 96);
+
+      return {
+        ...dadosBrutos,
+        margemUtilizada,
+        novaParcelaEstimada,
+        economiaMensal,
+        economiaAnual,
+        economia96x
+      };
+    }
 
     function formatarMoeda(valor) {
       const num = Number(valor);
@@ -701,7 +735,9 @@
       return item.data && typeof item.data === "object" ? item.data : item;
     }
 
-    function renderizarProposta(dados) {
+    function renderizarProposta(dadosBrutos) {
+      const dados = calcularProposta(dadosBrutos);
+
       document.getElementById("doc-data").textContent = new Date().toLocaleDateString("pt-BR");
 
       document.getElementById("cli-nome").textContent = dados.nome || "Não informado";

@@ -435,7 +435,7 @@
     }
 
     /* Ajustes específicos para impressão / salvar como PDF */
-@media print {
+    @media print {
       @page {
         size: A4 portrait;
         margin: 8mm;
@@ -534,7 +534,8 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-    }    }  </style>
+    }
+  </style>
 </head>
 <body>
   <!-- Controles de tela (ocultos ao imprimir/gerar PDF) -->
@@ -710,6 +711,9 @@
       cpf: "000.000.000-00",
       convenio: "- - -",
       matricula: "00000",
+      margemBruta: null,
+      margemDisponivel: null,
+      margemNegativa: null,
       margemUtilizada: 0.01
     };
 
@@ -719,8 +723,11 @@
     });
 
     function parseNumero(valor) {
+      if (valor === null || valor === undefined || valor === "") {
+        return null;
+      }
       if (typeof valor === "number") {
-        return Number.isFinite(valor) ? valor : 0;
+        return Number.isFinite(valor) ? valor : null;
       }
       if (typeof valor === "string") {
         const limpo = valor
@@ -728,24 +735,54 @@
           .replace(/\.(?=\d{3}(?:,|$))/g, "")
           .replace(",", ".");
         const parsed = Number(limpo);
-        return Number.isFinite(parsed) ? parsed : 0;
+        return Number.isFinite(parsed) ? parsed : null;
       }
-      return 0;
+      return null;
     }
 
     function arredondarCentavos(valor) {
       return Math.round((valor + Number.EPSILON) * 100) / 100;
     }
 
-    function calcularProposta(dadosBrutos) {
-      const margemUtilizada = arredondarCentavos(
-        parseNumero(
-          dadosBrutos.margemUtilizada ??
-          dadosBrutos.margem_utilizada ??
-          dadosBrutos.margem ??
-          0
-        )
+    function resolverMargemUtilizada(dadosBrutos) {
+      const margemBruta = parseNumero(
+        dadosBrutos.margemBruta ??
+        dadosBrutos.margem_bruta ??
+        dadosBrutos.bruta
       );
+
+      const margemDisponivel = parseNumero(
+        dadosBrutos.margemDisponivel ??
+        dadosBrutos.margem_disponivel ??
+        dadosBrutos.disponivel
+      );
+
+      const margemNegativa = parseNumero(
+        dadosBrutos.margemNegativa ??
+        dadosBrutos.margem_negativa ??
+        dadosBrutos.negativa
+      );
+
+      if (margemBruta !== null && (margemDisponivel !== null || margemNegativa !== null)) {
+        // Se margemDisponivel vier negativa (ex: -500), (margemBruta - margemDisponivel) soma automaticamente
+        const disponivel = margemDisponivel ?? 0;
+        const extraNegativa = margemNegativa !== null ? Math.abs(margemNegativa) : 0;
+        const utilizadaCalculada = (margemBruta - disponivel) + extraNegativa;
+        return arredondarCentavos(Math.max(0, utilizadaCalculada));
+      }
+
+      const margemDireta = parseNumero(
+        dadosBrutos.margemUtilizada ??
+        dadosBrutos.margem_utilizada ??
+        dadosBrutos.margem ??
+        0
+      );
+
+      return arredondarCentavos(Math.max(0, margemDireta ?? 0));
+    }
+
+    function calcularProposta(dadosBrutos) {
+      const margemUtilizada = resolverMargemUtilizada(dadosBrutos);
 
       const economiaMensal = arredondarCentavos(margemUtilizada * PERCENTUAL_REDUCAO);
       const novaParcelaEstimada = arredondarCentavos(margemUtilizada - economiaMensal);
@@ -831,10 +868,25 @@
       const cpf = params.get("cpf") || "";
       const matricula = params.get("matricula") || "";
       const convenioParam = params.get("convenio") || "";
+      const margemBrutaParam =
+        params.get("margemBruta") ??
+        params.get("margem_bruta") ??
+        params.get("bruta") ??
+        "";
+      const margemDisponivelParam =
+        params.get("margemDisponivel") ??
+        params.get("margem_disponivel") ??
+        params.get("disponivel") ??
+        "";
+      const margemNegativaParam =
+        params.get("margemNegativa") ??
+        params.get("margem_negativa") ??
+        params.get("negativa") ??
+        "";
       const margemParam =
-        params.get("margemUtilizada") ||
-        params.get("margem_utilizada") ||
-        params.get("margem") ||
+        params.get("margemUtilizada") ??
+        params.get("margem_utilizada") ??
+        params.get("margem") ??
         "";
 
       const identificador = id || cpf || matricula;
@@ -843,13 +895,26 @@
       if (!ENDPOINT_URL) {
         await new Promise((r) => setTimeout(r, 200));
         const mockBase = normalizarResposta(MOCK_DATA);
+        const temCalculoPorComponentes =
+          margemBrutaParam !== "" ||
+          margemDisponivelParam !== "" ||
+          margemNegativaParam !== "";
+
         renderizarProposta({
           ...mockBase,
           nome: nomeParam || id || mockBase.nome,
           cpf: cpf || mockBase.cpf,
           convenio: convenioParam || mockBase.convenio,
           matricula: matricula || mockBase.matricula,
-          margemUtilizada: margemParam !== "" ? margemParam : mockBase.margemUtilizada
+          margemBruta: margemBrutaParam !== "" ? margemBrutaParam : null,
+          margemDisponivel: margemDisponivelParam !== "" ? margemDisponivelParam : null,
+          margemNegativa: margemNegativaParam !== "" ? margemNegativaParam : null,
+          margemUtilizada:
+            margemParam !== ""
+              ? margemParam
+              : temCalculoPorComponentes
+                ? null
+                : mockBase.margemUtilizada
         });
         atualizarStatus("ready", "Proposta pronta (preenchida via URL / simulação)");
         return;
@@ -885,9 +950,30 @@
           throw new Error(dados?.erro || "Cliente não encontrado na consulta.");
         }
 
+        const margemBrutaFinal =
+          dados.margemBruta ??
+          dados.margem_bruta ??
+          dados.bruta ??
+          (margemBrutaParam !== "" ? margemBrutaParam : null);
+
+        const margemDisponivelFinal =
+          dados.margemDisponivel ??
+          dados.margem_disponivel ??
+          dados.disponivel ??
+          (margemDisponivelParam !== "" ? margemDisponivelParam : null);
+
+        const margemNegativaFinal =
+          dados.margemNegativa ??
+          dados.margem_negativa ??
+          dados.negativa ??
+          (margemNegativaParam !== "" ? margemNegativaParam : null);
+
         renderizarProposta({
           ...dados,
           convenio: dados.convenio || convenioParam,
+          margemBruta: margemBrutaFinal,
+          margemDisponivel: margemDisponivelFinal,
+          margemNegativa: margemNegativaFinal,
           margemUtilizada:
             dados.margemUtilizada ??
             dados.margem_utilizada ??

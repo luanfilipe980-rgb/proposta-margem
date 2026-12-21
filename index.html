@@ -84,11 +84,13 @@
 
     .toolbar-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem;
     }
 
-    .btn-refresh {
+    .btn-refresh,
+    .btn-edit {
       background-color: var(--white);
       color: var(--sp-black);
       border: 1px solid var(--sp-border);
@@ -100,8 +102,15 @@
       transition: background-color 0.15s ease, border-color 0.15s ease;
     }
 
-    .btn-refresh:hover {
+    .btn-refresh:hover,
+    .btn-edit:hover {
       background-color: var(--sp-surface);
+      border-color: var(--sp-black);
+    }
+
+    .btn-edit.active {
+      background-color: var(--sp-black);
+      color: var(--white);
       border-color: var(--sp-black);
     }
 
@@ -124,6 +133,127 @@
     .btn-pdf:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+    }
+
+    /* Aba / Painel de Edição (não aparece no PDF) */
+    .edit-panel {
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+      background: var(--white);
+      border: 1px solid var(--sp-border);
+      border-top: 3px solid var(--sp-red);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .edit-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--sp-border);
+    }
+
+    .edit-panel-header h2 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--sp-black);
+    }
+
+    .edit-panel-header p {
+      font-size: 0.78rem;
+      color: var(--sp-gray);
+    }
+
+    .edit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .input-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--sp-gray);
+      letter-spacing: 0.03em;
+    }
+
+    .input-group input {
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--sp-border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--sp-black);
+      background: var(--sp-surface);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .input-group input:focus {
+      outline: none;
+      border-color: var(--sp-black);
+      background: var(--white);
+    }
+
+    .edit-divider {
+      grid-column: 1 / -1;
+      font-size: 0.75rem;
+      color: var(--sp-gray);
+      background: var(--sp-surface);
+      border: 1px dashed var(--sp-border);
+      border-radius: 6px;
+      padding: 0.45rem 0.75rem;
+      margin-top: 0.25rem;
+    }
+
+    .edit-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      margin-top: 1.1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--sp-border);
+    }
+
+    .btn-cancel {
+      background: var(--white);
+      color: var(--sp-gray);
+      border: 1px solid var(--sp-border);
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-cancel:hover {
+      background: var(--sp-surface);
+      color: var(--sp-black);
+    }
+
+    .btn-confirm {
+      background: var(--sp-black);
+      color: var(--white);
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1.2rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-confirm:hover {
+      background: var(--sp-red);
     }
 
     .alert-error {
@@ -448,6 +578,7 @@
       }
 
       .toolbar,
+      .edit-panel,
       .alert-error {
         display: none !important;
       }
@@ -545,6 +676,9 @@
       <span id="status-text">Carregando informações da proposta...</span>
     </div>
     <div class="toolbar-actions">
+      <button type="button" id="btn-edit" class="btn-edit" aria-expanded="false" aria-controls="edit-panel">
+        Editar Dados
+      </button>
       <button type="button" id="btn-refresh" class="btn-refresh">
         Atualizar
       </button>
@@ -553,6 +687,62 @@
       </button>
     </div>
   </aside>
+
+  <!-- Aba / Painel de Edição (oculta ao imprimir/gerar PDF) -->
+  <section id="edit-panel" class="edit-panel hidden" aria-label="Editar informações da proposta">
+    <div class="edit-panel-header">
+      <div>
+        <h2>Editar Informações da Proposta</h2>
+        <p>Ao confirmar, os dados na tela e o endereço da URL serão atualizados sem recarregar nem disparar um novo GET.</p>
+      </div>
+    </div>
+    <form id="edit-form">
+      <div class="edit-grid">
+        <div class="input-group">
+          <label for="edit-nome">Nome do Cliente</label>
+          <input type="text" id="edit-nome" name="nome" placeholder="Ex: João da Silva" />
+        </div>
+        <div class="input-group">
+          <label for="edit-cpf">CPF</label>
+          <input type="text" id="edit-cpf" name="cpf" placeholder="000.000.000-00" />
+        </div>
+        <div class="input-group">
+          <label for="edit-convenio">Convênio</label>
+          <input type="text" id="edit-convenio" name="convenio" placeholder="Ex: SPPREV / SEFAZ" />
+        </div>
+        <div class="input-group">
+          <label for="edit-matricula">Matrícula</label>
+          <input type="text" id="edit-matricula" name="matricula" placeholder="Ex: 123456" />
+        </div>
+
+        <div class="edit-divider">
+          Preencha <strong>Margem Bruta + Disponível/Negativa</strong> para cálculo automático, ou informe diretamente a <strong>Margem Utilizada</strong>.
+        </div>
+
+        <div class="input-group">
+          <label for="edit-margem-bruta">Margem Bruta (R$)</label>
+          <input type="text" id="edit-margem-bruta" name="margemBruta" placeholder="Ex: 2000,00" />
+        </div>
+        <div class="input-group">
+          <label for="edit-margem-disponivel">Margem Disponível (R$)</label>
+          <input type="text" id="edit-margem-disponivel" name="margemDisponivel" placeholder="Ex: 500,00" />
+        </div>
+        <div class="input-group">
+          <label for="edit-margem-negativa">Margem Negativa (R$)</label>
+          <input type="text" id="edit-margem-negativa" name="margemNegativa" placeholder="Ex: 0,00" />
+        </div>
+        <div class="input-group">
+          <label for="edit-margem-utilizada">Margem Utilizada (R$)</label>
+          <input type="text" id="edit-margem-utilizada" name="margemUtilizada" placeholder="Ex: 1500,00" />
+        </div>
+      </div>
+
+      <div class="edit-actions">
+        <button type="button" id="btn-cancel-edit" class="btn-cancel">Cancelar</button>
+        <button type="submit" class="btn-confirm">Confirmar Alterações</button>
+      </div>
+    </form>
+  </section>
 
   <div id="error-box" class="alert-error hidden" role="alert"></div>
 
@@ -717,6 +907,9 @@
       margemUtilizada: 0.01
     };
 
+    // Guarda o estado atual dos dados renderizados para preencher o formulário de edição
+    let dadosAtuais = { ...MOCK_DATA };
+
     const brl = new Intl.NumberFormat("pt-BR", {
       style: "currency",
       currency: "BRL"
@@ -764,7 +957,6 @@
       );
 
       if (margemBruta !== null && (margemDisponivel !== null || margemNegativa !== null)) {
-        // Se margemDisponivel vier negativa (ex: -500), (margemBruta - margemDisponivel) soma automaticamente
         const disponivel = margemDisponivel ?? 0;
         const extraNegativa = margemNegativa !== null ? Math.abs(margemNegativa) : 0;
         const utilizadaCalculada = (margemBruta - disponivel) + extraNegativa;
@@ -833,6 +1025,7 @@
 
     function renderizarProposta(dadosBrutos) {
       const dados = calcularProposta(dadosBrutos);
+      dadosAtuais = { ...dadosBrutos, margemUtilizada: dados.margemUtilizada };
 
       document.getElementById("doc-data").textContent = new Date().toLocaleDateString("pt-BR");
 
@@ -858,6 +1051,110 @@
       document.getElementById("btn-pdf").disabled = false;
     }
 
+    // =========================================================================
+    // CONTROLE DA ABA DE EDIÇÃO (SEM ALTERAR O GET)
+    // =========================================================================
+    const btnEdit = document.getElementById("btn-edit");
+    const editPanel = document.getElementById("edit-panel");
+    const editForm = document.getElementById("edit-form");
+    const btnCancelEdit = document.getElementById("btn-cancel-edit");
+
+    function preencherFormularioEdicao() {
+      document.getElementById("edit-nome").value = dadosAtuais.nome || "";
+      document.getElementById("edit-cpf").value = dadosAtuais.cpf || "";
+      document.getElementById("edit-convenio").value = dadosAtuais.convenio || "";
+      document.getElementById("edit-matricula").value = dadosAtuais.matricula || "";
+
+      document.getElementById("edit-margem-bruta").value =
+        dadosAtuais.margemBruta ?? "";
+      document.getElementById("edit-margem-disponivel").value =
+        dadosAtuais.margemDisponivel ?? "";
+      document.getElementById("edit-margem-negativa").value =
+        dadosAtuais.margemNegativa ?? "";
+      document.getElementById("edit-margem-utilizada").value =
+        dadosAtuais.margemUtilizada ?? "";
+    }
+
+    function alternarAbaEdicao(forcarFechar = false) {
+      const vaiAbrir = forcarFechar ? false : editPanel.classList.contains("hidden");
+      if (vaiAbrir) {
+        preencherFormularioEdicao();
+        editPanel.classList.remove("hidden");
+        btnEdit.classList.add("active");
+        btnEdit.setAttribute("aria-expanded", "true");
+      } else {
+        editPanel.classList.add("hidden");
+        btnEdit.classList.remove("active");
+        btnEdit.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function aplicarEdicao(event) {
+      event.preventDefault();
+      ocultarErro();
+
+      const nome = document.getElementById("edit-nome").value.trim();
+      const cpf = document.getElementById("edit-cpf").value.trim();
+      const convenio = document.getElementById("edit-convenio").value.trim();
+      const matricula = document.getElementById("edit-matricula").value.trim();
+      const margemBruta = document.getElementById("edit-margem-bruta").value.trim();
+      const margemDisponivel = document.getElementById("edit-margem-disponivel").value.trim();
+      const margemNegativa = document.getElementById("edit-margem-negativa").value.trim();
+      const margemUtilizada = document.getElementById("edit-margem-utilizada").value.trim();
+
+      const novosDados = {
+        ...dadosAtuais,
+        nome,
+        cpf,
+        convenio,
+        matricula,
+        margemBruta: margemBruta !== "" ? margemBruta : null,
+        margemDisponivel: margemDisponivel !== "" ? margemDisponivel : null,
+        margemNegativa: margemNegativa !== "" ? margemNegativa : null,
+        margemUtilizada: margemUtilizada !== "" ? margemUtilizada : null
+      };
+
+      // Atualiza os parâmetros na barra de endereços sem recarregar a página (sem disparar GET)
+      const url = new URL(window.location.href);
+      const atualizarParam = (chave, valor) => {
+        if (valor !== "" && valor !== null && valor !== undefined) {
+          url.searchParams.set(chave, valor);
+        } else {
+          url.searchParams.delete(chave);
+        }
+      };
+
+      atualizarParam("nome", nome);
+      atualizarParam("cpf", cpf);
+      atualizarParam("convenio", convenio);
+      atualizarParam("matricula", matricula);
+      atualizarParam("margemBruta", margemBruta);
+      atualizarParam("margemDisponivel", margemDisponivel);
+      atualizarParam("margemNegativa", margemNegativa);
+
+      // Se o usuário calculou por componentes, remove a margemUtilizada fixa da URL para não sobrescrever
+      if (margemBruta !== "" && (margemDisponivel !== "" || margemNegativa !== "")) {
+        url.searchParams.delete("margemUtilizada");
+        novosDados.margemUtilizada = null;
+      } else {
+        atualizarParam("margemUtilizada", margemUtilizada);
+      }
+
+      window.history.replaceState({}, "", url.toString());
+
+      // Re-renderiza a proposta imediatamente com os novos valores
+      renderizarProposta(novosDados);
+      atualizarStatus("ready", "Alterações aplicadas na tela e no endereço (URL)");
+      alternarAbaEdicao(true);
+    }
+
+    btnEdit.addEventListener("click", () => alternarAbaEdicao(false));
+    btnCancelEdit.addEventListener("click", () => alternarAbaEdicao(true));
+    editForm.addEventListener("submit", aplicarEdicao);
+
+    // =========================================================================
+    // FLUXO ORIGINAL DE CARREGAMENTO / GET (INALTERADO)
+    // =========================================================================
     async function iniciar() {
       ocultarErro();
       atualizarStatus("loading", "Buscando dados da proposta...");

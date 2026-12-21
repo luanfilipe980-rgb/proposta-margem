@@ -704,7 +704,7 @@
         </div>
         <div class="input-group">
           <label for="edit-cpf">CPF</label>
-          <input type="text" id="edit-cpf" name="cpf" placeholder="000.000.000-00" />
+          <input type="text" id="edit-cpf" name="cpf" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" />
         </div>
         <div class="input-group">
           <label for="edit-convenio">Convênio</label>
@@ -996,6 +996,17 @@
       return Number.isFinite(num) ? brl.format(num) : "R$ 0,00";
     }
 
+    function formatarCpf(valor) {
+      if (valor === null || valor === undefined) return "";
+      const digitos = String(valor).replace(/\D/g, "").slice(0, 11);
+      if (!digitos) return "";
+
+      return digitos
+        .replace(/^(\d{3})(\d)/, "$1.$2")
+        .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+        .replace(/\.(\d{3})(\d)/, ".$1-$2");
+    }
+
     function atualizarStatus(tipo, texto) {
       const dot = document.getElementById("status-dot");
       const label = document.getElementById("status-text");
@@ -1025,12 +1036,17 @@
 
     function renderizarProposta(dadosBrutos) {
       const dados = calcularProposta(dadosBrutos);
-      dadosAtuais = { ...dadosBrutos, margemUtilizada: dados.margemUtilizada };
+      const cpfFormatado = formatarCpf(dados.cpf);
+      dadosAtuais = {
+        ...dadosBrutos,
+        cpf: cpfFormatado || dados.cpf || "",
+        margemUtilizada: dados.margemUtilizada
+      };
 
       document.getElementById("doc-data").textContent = new Date().toLocaleDateString("pt-BR");
 
       document.getElementById("cli-nome").textContent = dados.nome || "Não informado";
-      document.getElementById("cli-cpf").textContent = dados.cpf || "Não informado";
+      document.getElementById("cli-cpf").textContent = cpfFormatado || "Não informado";
 
       const convenioMatricula = [dados.convenio, dados.matricula]
         .filter(Boolean)
@@ -1058,10 +1074,25 @@
     const editPanel = document.getElementById("edit-panel");
     const editForm = document.getElementById("edit-form");
     const btnCancelEdit = document.getElementById("btn-cancel-edit");
+    const editCpfInput = document.getElementById("edit-cpf");
+
+    editCpfInput.addEventListener("input", (event) => {
+      const input = event.target;
+      const formatado = formatarCpf(input.value);
+      if (input.value !== formatado) {
+        input.value = formatado;
+      }
+    });
+
+    editCpfInput.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const textoColado = (event.clipboardData || window.clipboardData).getData("text");
+      event.target.value = formatarCpf(textoColado);
+    });
 
     function preencherFormularioEdicao() {
       document.getElementById("edit-nome").value = dadosAtuais.nome || "";
-      document.getElementById("edit-cpf").value = dadosAtuais.cpf || "";
+      editCpfInput.value = formatarCpf(dadosAtuais.cpf || "");
       document.getElementById("edit-convenio").value = dadosAtuais.convenio || "";
       document.getElementById("edit-matricula").value = dadosAtuais.matricula || "";
 
@@ -1094,7 +1125,7 @@
       ocultarErro();
 
       const nome = document.getElementById("edit-nome").value.trim();
-      const cpf = document.getElementById("edit-cpf").value.trim();
+      const cpf = formatarCpf(editCpfInput.value.trim());
       const convenio = document.getElementById("edit-convenio").value.trim();
       const matricula = document.getElementById("edit-matricula").value.trim();
       const margemBruta = document.getElementById("edit-margem-bruta").value.trim();

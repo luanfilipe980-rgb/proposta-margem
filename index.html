@@ -716,24 +716,24 @@
         </div>
 
         <div class="edit-divider">
-          Preencha <strong>Margem Bruta + Disponível/Negativa</strong> para cálculo automático, ou informe diretamente a <strong>Margem Utilizada</strong>.
+          Preencha <strong>Margem Bruta + Disponível/Negativa</strong> para cálculo automático, ou informe diretamente a <strong>Margem Utilizada</strong>. Valores salvos no formato <strong>0000.00</strong>.
         </div>
 
         <div class="input-group">
-          <label for="edit-margem-bruta">Margem Bruta (R$)</label>
-          <input type="text" id="edit-margem-bruta" name="margemBruta" placeholder="Ex: 2000,00" />
+          <label for="edit-margem-bruta">Margem Bruta (0000.00)</label>
+          <input type="text" id="edit-margem-bruta" name="margemBruta" inputmode="decimal" placeholder="Ex: 2000.00" />
         </div>
         <div class="input-group">
-          <label for="edit-margem-disponivel">Margem Disponível (R$)</label>
-          <input type="text" id="edit-margem-disponivel" name="margemDisponivel" placeholder="Ex: 500,00" />
+          <label for="edit-margem-disponivel">Margem Disponível (0000.00)</label>
+          <input type="text" id="edit-margem-disponivel" name="margemDisponivel" inputmode="decimal" placeholder="Ex: 500.00" />
         </div>
         <div class="input-group">
-          <label for="edit-margem-negativa">Margem Negativa (R$)</label>
-          <input type="text" id="edit-margem-negativa" name="margemNegativa" placeholder="Ex: 0,00" />
+          <label for="edit-margem-negativa">Margem Negativa (0000.00)</label>
+          <input type="text" id="edit-margem-negativa" name="margemNegativa" inputmode="decimal" placeholder="Ex: 0.00" />
         </div>
         <div class="input-group">
-          <label for="edit-margem-utilizada">Margem Utilizada (R$)</label>
-          <input type="text" id="edit-margem-utilizada" name="margemUtilizada" placeholder="Ex: 1500,00" />
+          <label for="edit-margem-utilizada">Margem Utilizada (0000.00)</label>
+          <input type="text" id="edit-margem-utilizada" name="margemUtilizada" inputmode="decimal" placeholder="Ex: 1500.00" />
         </div>
       </div>
 
@@ -937,6 +937,12 @@
       return Math.round((valor + Number.EPSILON) * 100) / 100;
     }
 
+    function formatarDecimalCalculo(valor) {
+      const numero = parseNumero(valor);
+      if (numero === null) return "";
+      return arredondarCentavos(numero).toFixed(2);
+    }
+
     function resolverMargemUtilizada(dadosBrutos) {
       const margemBruta = parseNumero(
         dadosBrutos.margemBruta ??
@@ -1037,10 +1043,23 @@
     function renderizarProposta(dadosBrutos) {
       const dados = calcularProposta(dadosBrutos);
       const cpfFormatado = formatarCpf(dados.cpf);
+      const brutaFormatada = dadosBrutos.margemBruta !== null && dadosBrutos.margemBruta !== undefined && dadosBrutos.margemBruta !== ""
+        ? formatarDecimalCalculo(dadosBrutos.margemBruta)
+        : null;
+      const disponivelFormatada = dadosBrutos.margemDisponivel !== null && dadosBrutos.margemDisponivel !== undefined && dadosBrutos.margemDisponivel !== ""
+        ? formatarDecimalCalculo(dadosBrutos.margemDisponivel)
+        : null;
+      const negativaFormatada = dadosBrutos.margemNegativa !== null && dadosBrutos.margemNegativa !== undefined && dadosBrutos.margemNegativa !== ""
+        ? formatarDecimalCalculo(dadosBrutos.margemNegativa)
+        : null;
+
       dadosAtuais = {
         ...dadosBrutos,
         cpf: cpfFormatado || dados.cpf || "",
-        margemUtilizada: dados.margemUtilizada
+        margemBruta: brutaFormatada,
+        margemDisponivel: disponivelFormatada,
+        margemNegativa: negativaFormatada,
+        margemUtilizada: arredondarCentavos(dados.margemUtilizada).toFixed(2)
       };
 
       document.getElementById("doc-data").textContent = new Date().toLocaleDateString("pt-BR");
@@ -1075,6 +1094,10 @@
     const editForm = document.getElementById("edit-form");
     const btnCancelEdit = document.getElementById("btn-cancel-edit");
     const editCpfInput = document.getElementById("edit-cpf");
+    const editBrutaInput = document.getElementById("edit-margem-bruta");
+    const editDisponivelInput = document.getElementById("edit-margem-disponivel");
+    const editNegativaInput = document.getElementById("edit-margem-negativa");
+    const editUtilizadaInput = document.getElementById("edit-margem-utilizada");
 
     editCpfInput.addEventListener("input", (event) => {
       const input = event.target;
@@ -1090,20 +1113,24 @@
       event.target.value = formatarCpf(textoColado);
     });
 
+    [editBrutaInput, editDisponivelInput, editNegativaInput, editUtilizadaInput].forEach((input) => {
+      input.addEventListener("blur", () => {
+        if (input.value.trim() !== "") {
+          input.value = formatarDecimalCalculo(input.value);
+        }
+      });
+    });
+
     function preencherFormularioEdicao() {
       document.getElementById("edit-nome").value = dadosAtuais.nome || "";
       editCpfInput.value = formatarCpf(dadosAtuais.cpf || "");
       document.getElementById("edit-convenio").value = dadosAtuais.convenio || "";
       document.getElementById("edit-matricula").value = dadosAtuais.matricula || "";
 
-      document.getElementById("edit-margem-bruta").value =
-        dadosAtuais.margemBruta ?? "";
-      document.getElementById("edit-margem-disponivel").value =
-        dadosAtuais.margemDisponivel ?? "";
-      document.getElementById("edit-margem-negativa").value =
-        dadosAtuais.margemNegativa ?? "";
-      document.getElementById("edit-margem-utilizada").value =
-        dadosAtuais.margemUtilizada ?? "";
+      editBrutaInput.value = dadosAtuais.margemBruta ?? "";
+      editDisponivelInput.value = dadosAtuais.margemDisponivel ?? "";
+      editNegativaInput.value = dadosAtuais.margemNegativa ?? "";
+      editUtilizadaInput.value = dadosAtuais.margemUtilizada ?? "";
     }
 
     function alternarAbaEdicao(forcarFechar = false) {
@@ -1128,10 +1155,19 @@
       const cpf = formatarCpf(editCpfInput.value.trim());
       const convenio = document.getElementById("edit-convenio").value.trim();
       const matricula = document.getElementById("edit-matricula").value.trim();
-      const margemBruta = document.getElementById("edit-margem-bruta").value.trim();
-      const margemDisponivel = document.getElementById("edit-margem-disponivel").value.trim();
-      const margemNegativa = document.getElementById("edit-margem-negativa").value.trim();
-      const margemUtilizada = document.getElementById("edit-margem-utilizada").value.trim();
+
+      const margemBruta = editBrutaInput.value.trim() !== ""
+        ? formatarDecimalCalculo(editBrutaInput.value)
+        : "";
+      const margemDisponivel = editDisponivelInput.value.trim() !== ""
+        ? formatarDecimalCalculo(editDisponivelInput.value)
+        : "";
+      const margemNegativa = editNegativaInput.value.trim() !== ""
+        ? formatarDecimalCalculo(editNegativaInput.value)
+        : "";
+      const margemUtilizada = editUtilizadaInput.value.trim() !== ""
+        ? formatarDecimalCalculo(editUtilizadaInput.value)
+        : "";
 
       const novosDados = {
         ...dadosAtuais,
